@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Centro de Mando · Concejal Henry Peláez</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#070711; --surface:#0e0e22; --surface2:#13132f;
+  --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.13);
+  --text:#E6E4F5; --muted:#8B85A8; --dim:#4A4560;
+  --gold:#F5B942; --gold2:#FFDD88; --teal:#2ECFB0;
+  --purple:#7B4FFF; --pink:#F060A8; --blue:#4FA8FF;
+  --red:#FF5A6A; --green:#3DD68C; --indigo:#818CF8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,#0d0d26,#150f30 50%,#0d0d26);border-bottom:1px solid rgba(123,79,255,.25);padding:0 1.5rem;}
+.hdr-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:64px;}
+.brand{display:flex;align-items:center;gap:14px;}
+.brand-ring{width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--gold) 0deg,var(--purple) 120deg,var(--teal) 240deg,var(--gold) 360deg);display:flex;align-items:center;justify-content:center;}
+.brand-inner{width:36px;height:36px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--gold);}
+.brand h1{font-size:14px;font-weight:700;color:#fff;}
+.brand p{font-size:10px;color:var(--muted);letter-spacing:.04em;}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+.pill{font-size:10px;font-weight:700;padding:4px 12px;border-radius:20px;letter-spacing:.04em;text-transform:uppercase;}
+.pill-gold{background:rgba(245,185,66,.12);border:1px solid rgba(245,185,66,.3);color:var(--gold2);}
+.pill-teal{background:rgba(46,207,176,.1);border:1px solid rgba(46,207,176,.25);color:var(--teal);}
+.pill-purple{background:rgba(123,79,255,.12);border:1px solid rgba(123,79,255,.3);color:#B89FFF;}
+
+/* LAYOUT */
+.page{max-width:1400px;margin:0 auto;padding:1.25rem 1.5rem 3rem;}
+
+/* UPLOAD */
+.sec-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:6px;margin-bottom:.7rem;}
+.sec-title::before{content:'';display:block;width:3px;height:14px;background:var(--gold);border-radius:2px;}
+.upload-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;}
+.upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:8px;margin-bottom:1.25rem;}
+.upload-card{background:var(--surface);border:1.5px dashed var(--border2);border-radius:10px;padding:.9rem;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+.upload-card:hover,.upload-card.drag-over{border-color:var(--purple);background:rgba(123,79,255,.06);}
+.upload-card input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.uc-icon{font-size:20px;margin-bottom:5px;}
+.uc-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.uc-sub{font-size:10px;color:var(--muted);}
+.uc-loaded{border-color:var(--teal)!important;background:rgba(46,207,176,.05)!important;}
+.uc-loaded .uc-sub{color:var(--teal);}
+.load-btn{background:linear-gradient(135deg,var(--purple),var(--pink));border:none;color:#fff;font-size:11px;font-weight:700;padding:7px 18px;border-radius:8px;cursor:pointer;transition:opacity .15s;}
+.load-btn:hover{opacity:.85;}
+
+/* AXIS BAR */
+.axis-bar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:1.25rem;}
+.axis-tag{font-size:10px;font-weight:600;padding:4px 10px;border-radius:8px;border:1px solid;white-space:nowrap;}
+.axis-tag.loaded{opacity:1;}
+.axis-tag.missing{opacity:.3;border-style:dashed;}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:1.25rem;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.85rem 1rem;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi.k-gold::before{background:var(--gold);}
+.kpi.k-teal::before{background:var(--teal);}
+.kpi.k-green::before{background:var(--green);}
+.kpi.k-blue::before{background:var(--blue);}
+.kpi.k-purple::before{background:var(--purple);}
+.kpi.k-red::before{background:var(--red);}
+.kpi-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px;}
+.kpi-val{font-size:26px;font-weight:700;line-height:1;}
+.kpi.k-gold .kpi-val{color:var(--gold);}
+.kpi.k-teal .kpi-val{color:var(--teal);}
+.kpi.k-green .kpi-val{color:var(--green);}
+.kpi.k-blue .kpi-val{color:var(--blue);}
+.kpi.k-red .kpi-val{color:var(--red);}
+.kpi-sub{font-size:10px;color:var(--dim);margin-top:4px;}
+
+/* CHARTS ROW */
+.charts-row{display:grid;grid-template-columns:1.3fr 1fr .95fr;gap:10px;margin-bottom:1.1rem;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;}
+.card-title{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.card-title::before{content:'';display:block;width:2px;height:12px;border-radius:1px;}
+.ct-gold::before{background:var(--gold);}
+.ct-teal::before{background:var(--teal);}
+.ct-purple::before{background:var(--purple);}
+.ct-blue::before{background:var(--blue);}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;font-size:10px;color:var(--muted);}
+.leg-sq{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:3px;vertical-align:middle;}
+
+/* EJE TABLE */
+.eje-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.eje-tbl th{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+.eje-tbl td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle;}
+.eje-tbl tr:last-child td{border-bottom:none;}
+.eje-tbl tr:hover td{background:rgba(255,255,255,.015);}
+.eje-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:7px;}
+.mini-bar{height:4px;background:rgba(255,255,255,.06);border-radius:2px;min-width:80px;}
+.mini-fill{height:100%;border-radius:2px;transition:width .5s;}
+.chip{font-size:9px;font-weight:700;padding:3px 8px;border-radius:7px;}
+.chip-ok{background:rgba(61,214,140,.1);color:var(--green);}
+.chip-warn{background:rgba(245,185,66,.1);color:var(--gold);}
+.chip-low{background:rgba(255,90,106,.1);color:var(--red);}
+.chip-zero{background:rgba(255,255,255,.05);color:var(--dim);}
+.chip-empty{background:rgba(255,255,255,.04);color:var(--dim);border:1px dashed rgba(255,255,255,.1);}
+
+/* ACTIVITY GRID */
+.act-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.1rem;}
+.act-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem .9rem;border-left:3px solid;}
+.ac-eje{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
+.ac-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px;line-height:1.3;}
+.ac-resp{font-size:10px;color:var(--muted);}
+.ac-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;margin-top:5px;}
+.b-comp{background:rgba(61,214,140,.1);color:var(--green);}
+.b-proc{background:rgba(129,140,248,.12);color:var(--indigo);}
+.b-pend{background:rgba(245,185,66,.1);color:var(--gold);}
+
+/* BOTTOM */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.1rem;}
+.resp-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.025);border:1px solid var(--border);margin-bottom:5px;}
+.resp-av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;flex-shrink:0;}
+.resp-name{font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.resp-role{font-size:9px;color:var(--muted);}
+.resp-cnt{font-size:12px;font-weight:700;color:var(--gold);flex-shrink:0;}
+
+/* MISSING */
+.missing-panel{margin-bottom:1.1rem;}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted);}
+.empty-state .big{font-size:48px;margin-bottom:12px;}
+.empty-state h2{font-size:16px;font-weight:600;color:var(--text);margin-bottom:8px;}
+.empty-state p{font-size:13px;line-height:1.6;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--dim);border-radius:3px;}
+
+@media(max-width:1100px){
+  .kpi-row{grid-template-columns:repeat(3,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+  .act-grid{grid-template-columns:repeat(2,1fr);}
+  .bottom-row{grid-template-columns:1fr;}
+}
+@media(max-width:640px){
+  .kpi-row{grid-template-columns:repeat(2,1fr);}
+  .act-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-inner">
+    <div class="brand">
+      <div class="brand-ring"><div class="brand-inner">HP</div></div>
+      <div>
+        <h1>Concejal Henry Peláez · Centro de Mando</h1>
+        <p>Campaña Yo Estoy Con Vos — Cali, Valle del Cauca · 2026</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span class="pill pill-gold">🏛 Concejo Cali</span>
+      <span class="pill pill-teal" id="pill-ejes">0 ejes cargados</span>
+      <span class="pill pill-purple" id="pill-update">Sin datos</span>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- UPLOAD -->
+  <div>
+    <div class="upload-header">
+      <span class="sec-title">Cargar cronogramas por eje</span>
+      <button class="load-btn" id="btn-load-multi">📂 Cargar archivo con varios ejes</button>
+    </div>
+    <div class="upload-grid" id="upload-grid"></div>
+  </div>
+
+  <!-- AXIS BAR -->
+  <div class="axis-bar" id="axis-bar"></div>
+
+  <!-- KPI -->
+  <div class="kpi-row">
+    <div class="kpi k-gold"><div class="kpi-lbl">Total actividades</div><div class="kpi-val" id="k-total">—</div><div class="kpi-sub">registradas</div></div>
+    <div class="kpi k-green"><div class="kpi-lbl">Completadas</div><div class="kpi-val" id="k-comp">—</div><div class="kpi-sub" id="ks-comp">—</div></div>
+    <div class="kpi k-teal"><div class="kpi-lbl">En proceso</div><div class="kpi-val" id="k-proc">—</div><div class="kpi-sub" id="ks-proc">—</div></div>
+    <div class="kpi k-blue"><div class="kpi-lbl">Pendientes</div><div class="kpi-val" id="k-pend">—</div><div class="kpi-sub" id="ks-pend">—</div></div>
+    <div class="kpi k-purple"><div class="kpi-lbl">Ejes activos</div><div class="kpi-val" id="k-ejes">—</div><div class="kpi-sub">de 10 ejes totales</div></div>
+    <div class="kpi k-red"><div class="kpi-lbl">Avance global</div><div class="kpi-val" id="k-avance">—</div><div class="kpi-sub">% completado</div></div>
+  </div>
+
+  <!-- MAIN CONTENT o EMPTY STATE -->
+  <div id="main-content" style="display:none;">
+
+    <!-- CHARTS ROW -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title ct-teal">Distribución por estado</div>
+        <div class="legend-row" id="donut-legend"></div>
+        <div style="position:relative;height:200px;"><canvas id="donutChart" role="img" aria-label="Distribución por estado">—</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title ct-gold">Avance % por eje</div>
+        <div style="position:relative;" id="bar-wrap"><canvas id="barChart" role="img" aria-label="Avance por eje">—</canvas></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;">
+        <div class="card-title ct-purple" style="width:100%;">Ejes en torno al Concejal</div>
+        <svg id="orbital-svg" viewBox="0 0 260 260" width="240" style="max-width:100%;">
+          <circle cx="130" cy="130" r="42" fill="rgba(123,79,255,.15)" stroke="rgba(123,79,255,.4)" stroke-width="1.5"/>
+          <circle cx="130" cy="130" r="30" fill="rgba(123,79,255,.22)"/>
+          <text x="130" y="122" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">CONCEJAL</text>
+          <text x="130" y="133" text-anchor="middle" fill="#F5B942" font-size="8" font-weight="700">HENRY</text>
+          <text x="130" y="144" text-anchor="middle" fill="#F5B942" font-size="8" font-weight="700">PELÁEZ</text>
+          <circle cx="130" cy="130" r="105" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1" stroke-dasharray="3 6"/>
+          <g id="orbital-nodes"></g>
+        </svg>
+        <div id="orbital-legend" style="font-size:9px;color:var(--muted);text-align:center;line-height:1.7;margin-top:4px;"></div>
+      </div>
+    </div>
+
+    <!-- EJE TABLE -->
+    <div class="card" style="margin-bottom:1.1rem;">
+      <div class="card-title ct-gold">Tablero consolidado de ejes</div>
+      <table class="eje-tbl">
+        <thead><tr>
+          <th>Eje</th><th>Responsable</th><th>Total</th>
+          <th style="color:var(--green)">✅ Comp.</th>
+          <th style="color:var(--indigo)">🔄 Proceso</th>
+          <th style="color:var(--gold)">⏳ Pend.</th>
+          <th>Avance</th><th>Estado</th>
+        </tr></thead>
+        <tbody id="eje-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- ACTIVITIES -->
+    <div class="sec-title">Actividades destacadas</div>
+    <div class="act-grid" id="act-grid"></div>
+
+    <!-- BOTTOM -->
+    <div class="bottom-row">
+      <div class="card">
+        <div class="card-title ct-teal">Responsables más activos</div>
+        <div id="resp-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title ct-blue">Carga de actividades por mes 2026</div>
+        <div style="position:relative;height:200px;"><canvas id="ganttChart" role="img" aria-label="Actividades por mes">—</canvas></div>
+      </div>
+    </div>
+
+    <!-- MISSING -->
+    <div class="card missing-panel" id="missing-panel" style="display:none;">
+      <div class="card-title ct-gold">⚠️ Ejes pendientes de cronograma</div>
+      <div id="missing-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;"></div>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;">Pide a los responsables que suban su Excel con la misma estructura. Las métricas se actualizarán automáticamente.</p>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <!-- EMPTY STATE -->
+  <div id="empty-state" class="empty-state">
+    <div class="big">📋</div>
+    <h2>Tablero listo para recibir cronogramas</h2>
+    <p>Sube el Excel de cualquier eje usando las tarjetas de arriba.<br>Si tienes el archivo con todos los ejes, usa el botón <b>Cargar archivo con varios ejes</b>.<br>Las métricas, gráficas y el diagrama orbital se construyen en tiempo real.</p>
+  </div>
+
+</main>
+
+<script>
+const EJES = [
+  {key:'EJE DE LA FE',           label:'Fe',         color:'#F5B942', sheets:['EJE DE LA FE','FECONVOZ','FE']},
+  {key:'EMPRENDIMIENTOS',        label:'Emprendim.', color:'#3DD68C', sheets:['EMPRENDIMIENTOS','EMPRENDIMIENTO']},
+  {key:'BIENESTAR',              label:'Bienestar',  color:'#4FA8FF', sheets:['BIENESTAR']},
+  {key:'JÓVENES',                label:'Jóvenes',    color:'#F060A8', sheets:['JÓVENES','JOVENES','JUNTOS CREAMOS']},
+  {key:'GOPRENDE',               label:'GoPrende',   color:'#2ECFB0', sheets:['GOPRENDE']},
+  {key:'FORMACIÓN Y LIDERAZGO',  label:'Formación',  color:'#7B4FFF', sheets:['FORMACIÓN Y LIDERAZGO','FORMACION','LIDERAZGO']},
+  {key:'ESTRATEGIA POLÍTICA',    label:'Estrategia', color:'#FF5A6A', sheets:['ESTRATEGIA POLÍTICA','ESTRATEGIA POLITICA','ESTRATEGIA']},
+  {key:'COMUNICACIONES',         label:'Comun.',     color:'#818CF8', sheets:['COMUNICACIONES','COMUNICACIÓN']},
+  {key:'GESTIONES',              label:'Gestiones',  color:'#F97316', sheets:['GESTIONES']},
+  {key:'FUNDACIÓN YO ESTOY CON VOS', label:'Fundación', color:'#E879F9', sheets:['FUNDACIÓN YO ESTOY CON VOS','FUNDACION']},
+];
+
+let globalData = {};
+let charts = {donut:null, bar:null, gantt:null};
+
+// ── PARSE ──
+function parseSheet(ws, ejeKey) {
+  const raw = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+  
+  // Encontrar fila header (contiene ACTIVIDAD)
+  let hRow = -1;
+  for(let i=0; i<raw.length; i++) {
+    if(raw[i].some(c => /actividad/i.test(String(c)))) { hRow = i; break; }
+  }
+  
+  // Extraer responsable (fila 3, columna 2)
+  let responsable = '', meta = '';
+  try {
+    responsable = String(raw[3][2]||'').trim();
+    meta = String(raw[3][6]||raw[3][7]||'').trim();
+    if(!responsable) responsable = String(raw[3][1]||'').trim();
+  } catch(e){}
+  
+  if(hRow === -1) return {responsable, meta, actividades:[]};
+  
+  // Mapear columnas por nombre
+  const hdrs = raw[hRow].map(c => String(c).trim().toLowerCase().replace(/\s+/g,' '));
+  const ci = n => hdrs.findIndex(h => h.includes(n));
+  const cols = {
+    act:  ci('actividad'),
+    obj:  ci('objetivo'),
+    fi:   ci('inicio'),
+    ff:   ci('fin'),
+    resp: ci('responsable'),
+    est:  ci('estado'),
+    obs:  ci('observaci'),
+  };
+  
+  const actividades = [];
+  for(let i = hRow+1; i < raw.length; i++) {
+    const row = raw[i];
+    const actNombre = cols.act >= 0 ? String(row[cols.act]||'').trim() : '';
+    if(!actNombre || actNombre.length < 3) continue;
+    if(/^(total|actualizar|lunes|enviar|%)/i.test(actNombre)) continue;
+    
+    const rawEst = cols.est >= 0 ? String(row[cols.est]||'').trim() : '';
+    
+    actividades.push({
+      nombre:       actNombre,
+      objetivo:     cols.obj  >= 0 ? String(row[cols.obj]||'').trim() : '',
+      fechaInicio:  cols.fi   >= 0 ? String(row[cols.fi] ||'').trim() : '',
+      fechaFin:     cols.ff   >= 0 ? String(row[cols.ff] ||'').trim() : '',
+      responsable:  cols.resp >= 0 ? String(row[cols.resp]||'').trim() : '',
+      estado:       normEstado(rawEst),
+      observaciones:cols.obs  >= 0 ? String(row[cols.obs]||'').trim() : '',
+      eje:          ejeKey,
+    });
+  }
+  return {responsable, meta, actividades};
+}
+
+function normEstado(s) {
+  s = s.toLowerCase().trim();
+  if(!s || s === 'nan') return 'Pendiente';
+  if(s.includes('complet') || s === 'hecho' || s === 'done') return 'Completado';
+  if(s.includes('proceso') || s.includes('progres') || s.includes('ejecución')) return 'En proceso';
+  if(s.includes('cancel') || s.includes('descart')) return 'Cancelado';
+  if(s.includes('pendiente') || s.includes('pend')) return 'Pendiente';
+  return 'Pendiente'; // default para cualquier texto raro o vacío
+}
+
+function matchEje(sheetName) {
+  const sn = sheetName.toUpperCase().trim();
+  for(const eje of EJES) {
+    if(eje.sheets.some(alias => sn.includes(alias.toUpperCase()) || alias.toUpperCase().includes(sn.split(' ').slice(0,2).join(' ')))) {
+      return eje.key;
+    }
+  }
+  return null;
+}
+
+// ── FILE HANDLERS ──
+function handleSingleFile(event, ejeKey) {
+  const file = event.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(e.target.result, {type:'binary'});
+    const eje = EJES.find(x => x.key === ejeKey);
+    // Buscar hoja correcta dentro del archivo
+    let ws = null;
+    for(const sn of wb.SheetNames) {
+      const snUp = sn.toUpperCase();
+      if(eje.sheets.some(alias => snUp.includes(alias.toUpperCase()))) { ws = wb.Sheets[sn]; break; }
+    }
+    // Si no coincide por nombre, usar primera hoja no instrucciones
+    if(!ws) {
+      const sn = wb.SheetNames.find(s => !/instrucciones|resumen/i.test(s)) || wb.SheetNames[0];
+      ws = wb.Sheets[sn];
+    }
+    const parsed = parseSheet(ws, ejeKey);
+    if(parsed.actividades.length === 0) {
+      alert(`No se encontraron actividades en el archivo para el eje "${eje.label}". Verifica que la estructura sea la misma que la plantilla.`);
+      return;
+    }
+    globalData[ejeKey] = parsed;
+    renderAll();
+  };
+  reader.readAsBinaryString(file);
+}
+
+function handleMultiFile(event) {
+  const file = event.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(e.target.result, {type:'binary'});
+    let loaded = 0;
+    wb.SheetNames.forEach(sn => {
+      if(/instrucciones|resumen/i.test(sn)) return;
+      const key = matchEje(sn);
+      if(key) {
+        const parsed = parseSheet(wb.Sheets[sn], key);
+        if(parsed.actividades.length > 0) { globalData[key] = parsed; loaded++; }
+      }
+    });
+    if(loaded === 0) alert('No se encontraron ejes con actividades en el archivo.');
+    else renderAll();
+  };
+  reader.readAsBinaryString(file);
+}
+
+// Botón multi
+document.getElementById('btn-load-multi').onclick = () => {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.xlsx,.xls';
+  inp.onchange = handleMultiFile;
+  inp.click();
+};
+
+// ── STATS ──
+function stats() {
+  let total=0, comp=0, proc=0, pend=0;
+  const ejesConDatos = [];
+  EJES.forEach(eje => {
+    const d = globalData[eje.key];
+    if(!d) return;
+    let ec=0, ep=0, epd=0;
+    d.actividades.forEach(a => {
+      total++;
+      if(a.estado === 'Completado')  { comp++; ec++; }
+      else if(a.estado === 'En proceso') { proc++; ep++; }
+      else { pend++; epd++; }
+    });
+    const av = d.actividades.length > 0 ? Math.round(ec / d.actividades.length * 100) : 0;
+    ejesConDatos.push({...eje, total:d.actividades.length, comp:ec, proc:ep, pend:epd, avance:av,
+      responsable:d.responsable, meta:d.meta});
+  });
+  return {total, comp, proc, pend, ejesConDatos};
+}
+
+// ── RENDER ALL ──
+function renderAll() {
+  const s = stats();
+  buildUploadGrid();
+  buildAxisBar(s);
+  updateKPIs(s);
+  const hasDatos = s.ejesConDatos.length > 0;
+  document.getElementById('main-content').style.display = hasDatos ? '' : 'none';
+  document.getElementById('empty-state').style.display = hasDatos ? 'none' : '';
+  if(hasDatos) {
+    renderCharts(s);
+    renderOrbital(s.ejesConDatos);
+    renderEjeTable(s.ejesConDatos);
+    renderActividades();
+    renderResponsables();
+    renderMissing(s.ejesConDatos);
+  }
+  document.getElementById('pill-ejes').textContent = s.ejesConDatos.length + ' ejes cargados';
+  document.getElementById('pill-update').textContent = s.ejesConDatos.length > 0 ? 'Act. ' + new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}) : 'Sin datos';
+}
+
+// ── UPLOAD GRID ──
+function buildUploadGrid() {
+  const grid = document.getElementById('upload-grid');
+  grid.innerHTML = '';
+  EJES.forEach(eje => {
+    const loaded = !!globalData[eje.key];
+    const n = loaded ? globalData[eje.key].actividades.length : 0;
+    const card = document.createElement('div');
+    card.className = 'upload-card' + (loaded ? ' uc-loaded' : '');
+    // Usar un color personalizado para el punto de estado
+    card.innerHTML = `
+      <input type="file" accept=".xlsx,.xls">
+      <div class="uc-icon" style="color:${eje.color}">${loaded ? '✅' : '📂'}</div>
+      <div class="uc-name">${eje.label}</div>
+      <div class="uc-sub">${loaded ? n + ' actividades · actualizar' : 'Subir cronograma .xlsx'}</div>
+    `;
+    card.querySelector('input').addEventListener('change', ev => handleSingleFile(ev, eje.key));
+    grid.appendChild(card);
+  });
+}
+
+// ── AXIS BAR ──
+function buildAxisBar(s) {
+  const bar = document.getElementById('axis-bar');
+  bar.innerHTML = '';
+  EJES.forEach(eje => {
+    const loaded = s.ejesConDatos.find(e => e.key === eje.key);
+    const tag = document.createElement('span');
+    tag.className = 'axis-tag ' + (loaded ? 'loaded' : 'missing');
+    tag.style.borderColor = eje.color;
+    tag.style.color = loaded ? eje.color : '#555';
+    tag.style.background = loaded ? eje.color + '18' : 'transparent';
+    tag.textContent = eje.label + (loaded ? ' ' + loaded.avance + '%' : '');
+    bar.appendChild(tag);
+  });
+}
+
+// ── KPIs ──
+function updateKPIs(s) {
+  const pct = (v,t) => t > 0 ? Math.round(v/t*100) + '%' : '—';
+  document.getElementById('k-total').textContent  = s.total  || '—';
+  document.getElementById('k-comp').textContent   = s.comp   || '—';
+  document.getElementById('k-proc').textContent   = s.proc   || '—';
+  document.getElementById('k-pend').textContent   = s.pend   || '—';
+  document.getElementById('k-ejes').textContent   = s.ejesConDatos.length || '—';
+  document.getElementById('k-avance').textContent = s.total > 0 ? Math.round(s.comp/s.total*100) + '%' : '—';
+  document.getElementById('ks-comp').textContent  = pct(s.comp, s.total) + ' del total';
+  document.getElementById('ks-proc').textContent  = pct(s.proc, s.total) + ' del total';
+  document.getElementById('ks-pend').textContent  = pct(s.pend, s.total) + ' del total';
+}
+
+// ── CHARTS ──
+function renderCharts(s) {
+  const ea = s.ejesConDatos;
+
+  // DONUT
+  if(charts.donut) charts.donut.destroy();
+  const dc = document.getElementById('donutChart');
+  const ddata = [s.comp, s.proc, s.pend];
+  const dcolors = ['#3DD68C','#818CF8','#F5B942'];
+  const dlabels = ['Completado','En proceso','Pendiente'];
+  document.getElementById('donut-legend').innerHTML = dlabels.map((l,i) =>
+    `<span><span class="leg-sq" style="background:${dcolors[i]}"></span>${l} ${ddata[i]}</span>`
+  ).join('');
+  charts.donut = new Chart(dc, {
+    type:'doughnut',
+    data:{labels:dlabels, datasets:[{data:ddata, backgroundColor:dcolors, borderWidth:2, borderColor:'#0e0e22', hoverOffset:5}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, cutout:'70%'}
+  });
+
+  // BAR horizontal por eje
+  if(charts.bar) charts.bar.destroy();
+  const bc = document.getElementById('barChart');
+  const barH = Math.max(180, ea.length * 38 + 60);
+  document.getElementById('bar-wrap').style.height = barH + 'px';
+  charts.bar = new Chart(bc, {
+    type:'bar',
+    data:{
+      labels: ea.map(e => e.label),
+      datasets:[
+        {label:'Completado', data:ea.map(e=>e.comp), backgroundColor:'#3DD68C', borderRadius:3},
+        {label:'En proceso', data:ea.map(e=>e.proc), backgroundColor:'#818CF8', borderRadius:3},
+        {label:'Pendiente',  data:ea.map(e=>e.pend), backgroundColor:'#F5B942', borderRadius:3},
+      ]
+    },
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{stacked:true, grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#8B85A8',font:{size:9}}},
+        y:{stacked:true, grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#E6E4F5',font:{size:10}}}
+      }
+    }
+  });
+
+  // GANTT mensual
+  if(charts.gantt) charts.gantt.destroy();
+  const gc = document.getElementById('ganttChart');
+  const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const cnt = new Array(12).fill(0);
+  Object.values(globalData).forEach(d => {
+    d.actividades.forEach(a => {
+      const fi = parseDate(a.fechaInicio);
+      if(fi && fi.getFullYear() === 2026) cnt[fi.getMonth()]++;
+    });
+  });
+  charts.gantt = new Chart(gc, {
+    type:'bar',
+    data:{labels:meses, datasets:[{label:'Actividades', data:cnt,
+      backgroundColor:['#F5B942','#3DD68C','#4FA8FF','#F060A8','#2ECFB0','#7B4FFF','#FF5A6A','#818CF8','#F97316','#E879F9','#3DD68C','#F5B942'].map(c=>c+'CC'),
+      borderRadius:4}]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#8B85A8',font:{size:9}}},
+        y:{grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#8B85A8',font:{size:9},stepSize:1}}
+      }
+    }
+  });
+}
+
+function parseDate(s) {
+  if(!s) return null;
+  const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return new Date(+m[1],+m[2]-1,+m[3]);
+  const m2 = String(s).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if(m2) return new Date(+m2[3],+m2[2]-1,+m2[1]);
+  return null;
+}
+
+// ── ORBITAL ──
+function renderOrbital(ejesConDatos) {
+  const g = document.getElementById('orbital-nodes');
+  g.innerHTML = '';
+  const cx=130, cy=130, r=105, n=EJES.length;
+  EJES.forEach((eje, i) => {
+    const angle = (i/n)*2*Math.PI - Math.PI/2;
+    const x = cx + r*Math.cos(angle);
+    const y = cy + r*Math.sin(angle);
+    const loaded = ejesConDatos.find(e => e.key === eje.key);
+    const ns = 'http://www.w3.org/2000/svg';
+
+    const line = document.createElementNS(ns,'line');
+    line.setAttribute('x1',cx); line.setAttribute('y1',cy);
+    line.setAttribute('x2',x); line.setAttribute('y2',y);
+    line.setAttribute('stroke', loaded ? eje.color : 'rgba(255,255,255,.07)');
+    line.setAttribute('stroke-width', loaded ? '1.5' : '0.5');
+    line.setAttribute('stroke-dasharray', loaded ? 'none' : '3 4');
+    g.appendChild(line);
+
+    const circle = document.createElementNS(ns,'circle');
+    circle.setAttribute('cx',x); circle.setAttribute('cy',y);
+    circle.setAttribute('r', loaded ? 13 : 7);
+    circle.setAttribute('fill', loaded ? eje.color+'2A' : 'rgba(255,255,255,.04)');
+    circle.setAttribute('stroke', loaded ? eje.color : 'rgba(255,255,255,.12)');
+    circle.setAttribute('stroke-width','1.5');
+    g.appendChild(circle);
+
+    if(loaded) {
+      const txt = document.createElementNS(ns,'text');
+      txt.setAttribute('x',x); txt.setAttribute('y',y);
+      txt.setAttribute('text-anchor','middle');
+      txt.setAttribute('dominant-baseline','central');
+      txt.setAttribute('fill','#fff');
+      txt.setAttribute('font-size','7');
+      txt.setAttribute('font-weight','700');
+      txt.textContent = loaded.avance + '%';
+      g.appendChild(txt);
+    }
+  });
+
+  document.getElementById('orbital-legend').innerHTML =
+    EJES.map(e => {
+      const l = ejesConDatos.find(x => x.key === e.key);
+      return `<span style="color:${l ? e.color : '#333'}">${e.label}</span>`;
+    }).join(' · ');
+}
+
+// ── EJE TABLE ──
+function renderEjeTable(ejesConDatos) {
+  const tbody = document.getElementById('eje-tbody');
+  tbody.innerHTML = EJES.map(eje => {
+    const e = ejesConDatos.find(x => x.key === eje.key);
+    if(!e) return `<tr>
+      <td><span style="display:flex;align-items:center;"><span class="eje-dot" style="background:${eje.color}"></span><b>${eje.label}</b></span></td>
+      <td colspan="6" style="color:var(--dim);font-size:11px;font-style:italic;">Sin cronograma cargado</td>
+      <td><span class="chip chip-empty">Pendiente</span></td>
+    </tr>`;
+    const chipCls = e.avance >= 75 ? 'chip-ok' : e.avance >= 30 ? 'chip-warn' : e.avance > 0 ? 'chip-low' : 'chip-zero';
+    return `<tr>
+      <td><span style="display:flex;align-items:center;"><span class="eje-dot" style="background:${eje.color}"></span><b>${e.label}</b></span></td>
+      <td style="color:var(--muted);font-size:11px;">${e.responsable||'—'}</td>
+      <td style="font-weight:700;">${e.total}</td>
+      <td style="color:var(--green);">${e.comp}</td>
+      <td style="color:var(--indigo);">${e.proc}</td>
+      <td style="color:var(--gold);">${e.pend}</td>
+      <td><div class="mini-bar"><div class="mini-fill" style="width:${e.avance}%;background:${eje.color}"></div></div></td>
+      <td><span class="chip ${chipCls}">${e.avance}%</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── ACTIVIDADES ──
+function renderActividades() {
+  const all = [];
+  Object.values(globalData).forEach(d => d.actividades.forEach(a => all.push(a)));
+  const sorted = [
+    ...all.filter(a => a.estado === 'Completado'),
+    ...all.filter(a => a.estado === 'En proceso'),
+    ...all.filter(a => a.estado === 'Pendiente'),
+  ].slice(0,8);
+  const grid = document.getElementById('act-grid');
+  grid.innerHTML = sorted.map(a => {
+    const eje = EJES.find(e => e.key === a.eje)||{color:'#888',label:'—'};
+    const bc = {Completado:'b-comp','En proceso':'b-proc',Pendiente:'b-pend'}[a.estado]||'b-pend';
+    return `<div class="act-card" style="border-left-color:${eje.color}">
+      <div class="ac-eje" style="color:${eje.color}">${eje.label}</div>
+      <div class="ac-name">${a.nombre.slice(0,65)}${a.nombre.length>65?'…':''}</div>
+      <div class="ac-resp">${a.responsable||'—'}</div>
+      <span class="ac-badge ${bc}">${a.estado}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── RESPONSABLES ──
+function renderResponsables() {
+  const counts = {};
+  Object.values(globalData).forEach(d => d.actividades.forEach(a => {
+    if(!a.responsable || a.responsable.length < 2) return;
+    a.responsable.split(/[,\/yY&]/i).map(n => n.trim()).filter(n => n.length > 2 && !/recursos|logist/i.test(n))
+      .forEach(n => { counts[n] = (counts[n]||0) + 1; });
+  }));
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const palette = ['#F5B942','#3DD68C','#4FA8FF','#F060A8','#2ECFB0'];
+  const list = document.getElementById('resp-list');
+  list.innerHTML = sorted.map(([name,cnt],i) => `
+    <div class="resp-item">
+      <div class="resp-av" style="background:${palette[i]+'22'};color:${palette[i]}">${name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()}</div>
+      <div style="flex:1;min-width:0;"><div class="resp-name">${name}</div><div class="resp-role">Responsable de eje</div></div>
+      <div class="resp-cnt">${cnt}</div>
+    </div>`).join('');
+}
+
+// ── MISSING ──
+function renderMissing(ejesConDatos) {
+  const loadedKeys = new Set(ejesConDatos.map(e=>e.key));
+  const missing = EJES.filter(e => !loadedKeys.has(e.key));
+  const panel = document.getElementById('missing-panel');
+  if(missing.length === 0){ panel.style.display='none'; return; }
+  panel.style.display = '';
+  document.getElementById('missing-list').innerHTML = missing.map(e =>
+    `<span class="axis-tag missing" style="border-color:${e.color};color:${e.color};opacity:.7;">${e.label}</span>`
+  ).join('');
+}
+
+// ── INIT ──
+buildUploadGrid();
+buildAxisBar({ejesConDatos:[]});
+</script>
+</body>
+</html>
